@@ -29,11 +29,6 @@ jobs:
         run: |
           python3 scripts/patch_android.py upstream
           python3 scripts/visual_regression_patch.py upstream
-      - name: Build ARM64 APK
-        working-directory: upstream/mobile
-        run: |
-          flutter pub get
-          flutter build apk --release --target-platform android-arm64
       - name: Build Linux renderer test runner
         working-directory: upstream/mobile
         run: flutter build linux --release
@@ -43,6 +38,12 @@ jobs:
           timeout 600s xvfb-run -a upstream/mobile/build/linux/x64/release/bundle/treesheets --visual-regression "$PWD/visual-regression"
           pdftoppm -f 1 -singlefile -r 96 -png visual-regression/export.pdf visual-regression/pdf-render
           python3 scripts/compare_pdf_render.py visual-regression/original.png visual-regression/pdf-render.png visual-regression/diff.png visual-regression/metrics.json
+      - name: Build ARM64 APK
+        working-directory: upstream/mobile
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-arm64
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
