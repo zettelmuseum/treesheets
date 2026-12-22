@@ -126,15 +126,15 @@ replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", """  Fut
       const maxDimension = 12000.0;
       final scale = [
         2.0,
-        (maxPixels / (size.width * size.height)).sqrt(),
+        sqrt(maxPixels / (size.width * size.height)),
         maxDimension / size.width,
         maxDimension / size.height,
       ].reduce((a, b) => a < b ? a : b);
       if (!scale.isFinite || scale <= 0) {
         throw StateError('The document is too large to render.');
       }
-      final pixelWidth = (size.width * scale).round().clamp(1, 12000);
-      final pixelHeight = (size.height * scale).round().clamp(1, 12000);
+      final pixelWidth = (size.width * scale).round().clamp(1, 12000).toInt();
+      final pixelHeight = (size.height * scale).round().clamp(1, 12000).toInt();
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
       canvas.scale(scale);
