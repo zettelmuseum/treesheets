@@ -389,54 +389,50 @@ class _SheetPdfRenderer {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    // Match SheetPainter's tiny-text optimization at the export's 1:1
-    // document scale. It deliberately draws a translucent bar instead.
     final logicalFontHeight = _fontSize * 4.0 / 3.0;
-    if (logicalFontHeight < 1.5) {
+    final screenScale = _logicalToPdf * pageScale;
+    final sx = screenScale * _scaleX;
+    final sy = screenScale * _scaleY;
+    if (logicalFontHeight * math.max(_scaleX, _scaleY) < 1.5) {
       graphics
         ..saveContext()
         ..setGraphicState(PdfGraphicState(fillOpacity: 90 / 255))
         ..setFillColor(_color(_textColor))
-        ..drawRect(x, y + logicalFontHeight * 0.3,
-            codePointLength * logicalFontHeight * 0.5, logicalFontHeight * 0.5)
+        ..drawRect(x * sx, pageHeight - (y + logicalFontHeight * 0.3) * sy,
+            codePointLength * logicalFontHeight * 0.5 * sx,
+            logicalFontHeight * 0.5 * sy)
         ..fillPath()
         ..restoreContext();
       return;
     }
     final font = fonts.select(_fontStyle, text);
-    final fontSize = _fontSize * 4.0 / 3.0;
+    final fontSize = _fontSize * pageScale * _scaleY;
     final pdfAdvance = font.stringMetrics(text).advanceWidth * fontSize;
+    final targetWidth = painter.width * sx;
     final horizontalScale = pdfAdvance > 0
-        ? (painter.width / pdfAdvance).clamp(0.5, 2.0).toDouble()
+        ? (targetWidth / pdfAdvance).clamp(0.5, 2.0).toDouble()
         : 1.0;
     final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-    // drawString replaces the active PDF transform. Rebuild the complete
-    // screen-to-page transform here, including this text run's baseline.
-    // The 4/3 font-size compensation above is intentional: the 0.75
-    // logical-pixel-to-point transform below brings it back to Flutter's
-    // original logical font size in PDF points.
-    final screenScale = _logicalToPdf * pageScale;
-    final textTransform = Matrix4.identity()
-      ..setEntry(0, 0, screenScale * _scaleX)
-      ..setEntry(1, 1, -screenScale * _scaleY)
-      ..setEntry(1, 3, pageHeight - (y + baseline) * screenScale * _scaleY);
-    graphics..saveContext()..setTransform(textTransform)
-      ..setFillColor(_color(_textColor))
-      ..drawString(font, fontSize, text, x, 0,
-          scale: horizontalScale, mode: PdfTextRenderingMode.fill)
-      ..restoreContext();
+    final baselineY = pageHeight - (y + baseline) * sy;
+    // PDF text uses explicit page coordinates here. Unlike path drawing,
+    // PdfGraphics.drawString establishes its own text matrix, so relying on
+    // the current graphics CTM caused nested Op.scale runs to lose their
+    // document position. Convert the Flutter baseline and font metrics
+    // directly into page points instead.
+    graphics..setFillColor(_color(_textColor))
+      ..drawString(font, fontSize, text, x * sx, baselineY,
+          scale: horizontalScale, mode: PdfTextRenderingMode.fill);
 
     final decoration = _fontStyle & (styleUnderline | styleStrikethru);
     if (decoration == 0 || painter.width <= 0) return;
     graphics..setStrokeColor(_color(_textColor))
       ..setLineWidth(math.max(0.65, fontSize / 16));
     if (_fontStyle & styleUnderline != 0) {
-      final lineY = y + baseline + fontSize * 0.08;
-      graphics..drawLine(x, lineY, x + painter.width, lineY)..strokePath();
+      final lineY = pageHeight - (y + baseline + _fontSize * 4.0 / 3.0 * 0.08) * sy;
+      graphics..drawLine(x * sx, lineY, x * sx + targetWidth, lineY)..strokePath();
     }
     if (_fontStyle & styleStrikethru != 0) {
-      final lineY = y + baseline - fontSize * 0.32;
-      graphics..drawLine(x, lineY, x + painter.width, lineY)..strokePath();
+      final lineY = pageHeight - (y + baseline - _fontSize * 4.0 / 3.0 * 0.32) * sy;
+      graphics..drawLine(x * sx, lineY, x * sx + targetWidth, lineY)..strokePath();
     }
-  }
-}
+  }}
