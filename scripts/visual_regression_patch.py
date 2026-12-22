@@ -14,7 +14,9 @@ helper = r"""
 Future<void> _runVisualRegression(String outputDirectory) async {
   final output = Directory(outputDirectory);
   await output.create(recursive: true);
+  stderr.writeln('VISUAL: loading tutorial');
   final sheet = Sheet.tutorial('en');
+  stderr.writeln('VISUAL: tutorial loaded');
   try {
     final size = sheet.size;
     if (!size.width.isFinite || !size.height.isFinite ||
@@ -24,12 +26,16 @@ Future<void> _runVisualRegression(String outputDirectory) async {
 
     // Render the exact full-document operation stream through the same
     // SheetPainter used by the on-screen Android app.
+    stderr.writeln('VISUAL: rendering operation stream');
     final ops = sheet.render(Rect.fromLTWH(0, 0, size.width, size.height));
+    stderr.writeln('VISUAL: ${ops.length} operations');
     await SheetPainter.prepareImages(ops);
+    stderr.writeln('VISUAL: images prepared');
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
     SheetPainter(ops, 1.0).paint(canvas, size);
     final picture = recorder.endRecording();
+    stderr.writeln('VISUAL: original picture recorded');
     try {
       final image = await picture.toImage(size.width.ceil(), size.height.ceil());
       try {
@@ -47,7 +53,9 @@ Future<void> _runVisualRegression(String outputDirectory) async {
     }
 
     // Export the same Sheet object, without reloading or changing its layout.
+    stderr.writeln('VISUAL: exporting PDF');
     final pdf = await SheetPdfExporter.export(sheet);
+    stderr.writeln('VISUAL: PDF exported (${pdf.length} bytes)');
     await File('${output.path}/export.pdf').writeAsBytes(pdf, flush: true);
     stderr.writeln('Visual regression source size: ${size.width} × ${size.height}');
     stderr.writeln('Wrote original.png and export.pdf to ${output.path}');
