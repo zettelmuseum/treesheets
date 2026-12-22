@@ -1,7 +1,7 @@
 // Replays TreeSheets' native drawing-operation stream as real PDF graphics.
 // Text remains embedded TrueType text; shapes and paths remain PDF vectors.
 // Cell images are individual PDF image XObjects, never a flattened page bitmap.
-import 'dart:io';
+import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -59,76 +59,39 @@ class SheetPdfExporter {
 
 class _PdfFontBytes {
   final Uint8List regular, bold, italic, boldItalic, monospace;
-  final Uint8List? fallback;
   const _PdfFontBytes({
     required this.regular, required this.bold, required this.italic,
-    required this.boldItalic, required this.monospace, this.fallback,
+    required this.boldItalic, required this.monospace,
   });
 
-  static Future<Uint8List> _read(List<String> paths, String description) async {
-    for (final path in paths) {
-      try {
-        final file = File(path);
-        if (await file.exists()) return await file.readAsBytes();
-      } on FileSystemException {
-        // Try the next system font path.
-      }
-    }
-    throw StateError('Android system font "$description" was not found. Tried: ' +
-        paths.join(', '));
-  }
-
-  static Future<Uint8List?> _readOptional(List<String> paths) async {
-    for (final path in paths) {
-      try {
-        final file = File(path);
-        if (await file.exists()) return await file.readAsBytes();
-      } on FileSystemException {
-        // Try the next system font path.
-      }
-    }
-    return null;
+  static Future<Uint8List> _asset(String path) async {
+    final data = await rootBundle.load(path);
+    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 
   static Future<_PdfFontBytes> load() async {
     final values = await Future.wait<Uint8List>([
-      _read(['/system/fonts/Roboto-Regular.ttf',
-        '/system/fonts/RobotoStatic-Regular.ttf'], 'Roboto Regular'),
-      _read(['/system/fonts/Roboto-Bold.ttf',
-        '/system/fonts/RobotoStatic-Bold.ttf'], 'Roboto Bold'),
-      _read(['/system/fonts/Roboto-Italic.ttf',
-        '/system/fonts/RobotoStatic-Italic.ttf'], 'Roboto Italic'),
-      _read(['/system/fonts/Roboto-BoldItalic.ttf',
-        '/system/fonts/RobotoStatic-BoldItalic.ttf'], 'Roboto Bold Italic'),
-      _read(['/system/fonts/DroidSansMono.ttf',
-        '/system/fonts/RobotoMono-Regular.ttf'], 'Android Monospace'),
-    ]);
-    // Noto is optional: Roboto already covers the common Latin text used in
-    // tutorials (including German umlauts). Some Android builds omit the
-    // standalone NotoSans-Regular.ttf file entirely.
-    final fallback = await _readOptional([
-      '/system/fonts/NotoSans-Regular.ttf',
-      '/system/fonts/NotoSansUI-Regular.ttf',
+      _asset('assets/fonts/Roboto-Regular.ttf'),
+      _asset('assets/fonts/Roboto-Bold.ttf'),
+      _asset('assets/fonts/Roboto-Italic.ttf'),
+      _asset('assets/fonts/Roboto-BoldItalic.ttf'),
+      _asset('assets/fonts/RobotoMono-Regular.ttf'),
     ]);
     return _PdfFontBytes(
       regular: values[0], bold: values[1], italic: values[2],
-      boldItalic: values[3], monospace: values[4], fallback: fallback,
+      boldItalic: values[3], monospace: values[4],
     );
   }
 }
 
 class _PdfFonts {
   final PdfFont regular, bold, italic, boldItalic, monospace;
-  final PdfFont? fallback;
   _PdfFonts(PdfDocument document, _PdfFontBytes bytes)
       : regular = PdfTtfFont(document, ByteData.sublistView(bytes.regular)),
         bold = PdfTtfFont(document, ByteData.sublistView(bytes.bold)),
         italic = PdfTtfFont(document, ByteData.sublistView(bytes.italic)),
         boldItalic = PdfTtfFont(document, ByteData.sublistView(bytes.boldItalic)),
-        monospace = PdfTtfFont(document, ByteData.sublistView(bytes.monospace)),
-        fallback = bytes.fallback == null
-            ? null
-            : PdfTtfFont(document, ByteData.sublistView(bytes.fallback!));
+        monospace = PdfTtfFont(document, ByteData.sublistView(bytes.monospace));
 
   PdfFont select(int style, String text) {
     final fixed = style & styleFixed != 0;
@@ -138,10 +101,6 @@ class _PdfFonts {
         isBold ? (isItalic ? boldItalic : bold) :
         (isItalic ? italic : regular);
     if (text.runes.every(primary.isRuneSupported)) return primary;
-    final alternate = fallback;
-    if (alternate != null && text.runes.every(alternate.isRuneSupported)) {
-      return alternate;
-    }
     final missing = text.runes.where((r) => !primary.isRuneSupported(r))
         .take(8).map((r) => 'U+' + r.toRadixString(16).toUpperCase()).join(', ');
     throw UnsupportedError('Android fonts cannot represent characters: ' + missing);
