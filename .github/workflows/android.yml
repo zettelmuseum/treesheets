@@ -5,6 +5,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -39,7 +40,7 @@ jobs:
       - name: Render tutorial and PDF for visual comparison
         run: |
           mkdir -p visual-regression
-          xvfb-run -a upstream/mobile/build/linux/x64/release/bundle/treesheets --visual-regression "$PWD/visual-regression"
+          timeout 600s xvfb-run -a upstream/mobile/build/linux/x64/release/bundle/treesheets --visual-regression "$PWD/visual-regression"
           pdftoppm -f 1 -singlefile -r 96 -png visual-regression/export.pdf visual-regression/pdf-render
           python3 scripts/compare_pdf_render.py visual-regression/original.png visual-regression/pdf-render.png visual-regression/diff.png visual-regression/metrics.json
       - uses: actions/upload-artifact@v4
