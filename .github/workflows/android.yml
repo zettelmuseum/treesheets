@@ -1,4 +1,4 @@
-name: Build ARM64 APK
+name: TreeSheets PDF visual comparison (APK temporarily disabled)
 on:
   push:
   workflow_dispatch:
@@ -8,10 +8,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -38,19 +34,9 @@ jobs:
           timeout 600s xvfb-run -a upstream/mobile/build/linux/x64/release/bundle/treesheets --visual-regression "$PWD/visual-regression"
           pdftoppm -f 1 -singlefile -r 96 -png visual-regression/export.pdf visual-regression/pdf-render
           python3 scripts/compare_pdf_render.py visual-regression/original.png visual-regression/pdf-render.png visual-regression/diff.png visual-regression/metrics.json
-      - name: Build ARM64 APK
-        working-directory: upstream/mobile
-        run: |
-          flutter pub get
-          flutter build apk --release --target-platform android-arm64
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: treesheets-pdf-visual-comparison
           path: visual-regression/
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        with:
-          name: treesheets-arm64
-          path: upstream/mobile/build/app/outputs/flutter-apk/app-release.apk
