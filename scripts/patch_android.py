@@ -75,7 +75,7 @@ replace("lib/main.dart", '    if (_ios) {\n      _documents.setMethodCallHandler
       _documents.setMethodCallHandler''')
 
 replace("pubspec.yaml", "  image: ^4.13.1", "  image: ^4.13.1\n  pdf: ^3.14.0")
-replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'dart:typed_data';\nimport 'package:pdf/pdf.dart';\nimport 'package:pdf/widgets.dart' as pw;")
+replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'pdf_export.dart';")
 
 
 
@@ -106,64 +106,9 @@ replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", """  Fut
       if (overwrite != true) return;
     }
     try {
-      final size = sheet.size;
-      if (size.width <= 0 || size.height <= 0) {
-        throw StateError('The document has no drawable area.');
-      }
-      final ops = sheet.render(Offset.zero & size);
-
-      // Use the very same operation painter as the on-screen view. Load every
-      // referenced image before painting, because the screen painter normally
-      // loads images asynchronously over subsequent frames.
-      await SheetPainter.prepareImages(ops);
-
-      // Render at up to 192 dpi while bounding memory use and Flutter's image
-      // dimensions. The PDF contains the exact Flutter-rendered page as an image.
-      const maxPixels = 16000000.0;
-      const maxDimension = 12000.0;
-      final scale = [
-        2.0,
-        sqrt(maxPixels / (size.width * size.height)),
-        maxDimension / size.width,
-        maxDimension / size.height,
-      ].reduce((a, b) => a < b ? a : b);
-      if (!scale.isFinite || scale <= 0) {
-        throw StateError('The document is too large to render.');
-      }
-      final pixelWidth = (size.width * scale).round().clamp(1, 12000).toInt();
-      final pixelHeight = (size.height * scale).round().clamp(1, 12000).toInt();
-      final recorder = ui.PictureRecorder();
-      final canvas = ui.Canvas(recorder);
-      canvas.scale(scale);
-      SheetPainter(ops, scale).paint(canvas, size);
-      final picture = recorder.endRecording();
-      Uint8List png;
-      try {
-        final image = await picture.toImage(pixelWidth, pixelHeight);
-        try {
-          final data = await image.toByteData(format: ui.ImageByteFormat.png);
-          if (data == null) throw StateError('Could not encode the PDF page.');
-          png = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-        } finally {
-          image.dispose();
-        }
-      } finally {
-        picture.dispose();
-      }
-
-      // Keep within the PDF specification's 14,400-point page limit.
-      final pageScale = min(0.75, 14400 / max(size.width, size.height));
-      final pageWidth = size.width * pageScale;
-      final pageHeight = size.height * pageScale;
-      final document = pw.Document(compress: true);
-      document.addPage(pw.Page(
-        pageFormat: PdfPageFormat(pageWidth, pageHeight, marginAll: 0),
-        margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.fill),
-      ));
-      final bytes = await document.save();
+      final bytes = await SheetPdfExporter.export(sheet);
       await File(path).writeAsBytes(bytes, flush: true);
-      if (mounted) _redraw('Exported $filename (${pixelWidth} × ${pixelHeight} px)');
+      if (mounted) _redraw('Exported $filename');
     } catch (e) {
       if (mounted) _redraw('PDF export failed: $e');
     }
