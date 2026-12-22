@@ -226,7 +226,8 @@ class _SheetPdfRenderer {
         case Op.text:
           final x = _read(name, 'x'), y = _read(name, 'y');
           final length = _read(name, 'length');
-          _drawText(x.toDouble(), y.toDouble(), _readText(length, name));
+          final text = _readText(length, name);
+          _drawText(x.toDouble(), y.toDouble(), text, length);
         case Op.line:
           final a = _point(name), b = _point(name);
           if (_penColor != null) {
@@ -396,7 +397,7 @@ class _SheetPdfRenderer {
       ..lineTo(x + 8, y + 4)..strokePath();
   }
 
-  void _drawText(double x, double y, String text) {
+  void _drawText(double x, double y, String text, int codePointLength) {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
@@ -413,7 +414,7 @@ class _SheetPdfRenderer {
         ..setGraphicState(PdfGraphicState(fillOpacity: 90 / 255))
         ..setFillColor(_color(_textColor))
         ..drawRect(x, y + logicalFontHeight * 0.3,
-            text.length * logicalFontHeight * 0.5, logicalFontHeight * 0.5)
+            codePointLength * logicalFontHeight * 0.5, logicalFontHeight * 0.5)
         ..fillPath()
         ..restoreContext();
       return;
