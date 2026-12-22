@@ -128,7 +128,7 @@ class _PdfFonts {
         monospace = PdfTtfFont(document, ByteData.sublistView(bytes.monospace)),
         fallback = bytes.fallback == null
             ? null
-            : PdfTtfFont(document, ByteData.sublistView(bytes.fallback));
+            : PdfTtfFont(document, ByteData.sublistView(bytes.fallback!));
 
   PdfFont select(int style, String text) {
     final fixed = style & styleFixed != 0;
