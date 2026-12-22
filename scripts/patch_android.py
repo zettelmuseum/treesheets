@@ -69,3 +69,5 @@ replace("lib/main.dart", '    if (_ios) {\n      _documents.setMethodCallHandler
     }
     if (_ios) {
       _documents.setMethodCallHandler''')
+
+exec((Path(__file__).parent / "export_patch.py").read_text())
