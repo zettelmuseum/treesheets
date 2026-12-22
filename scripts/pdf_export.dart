@@ -44,10 +44,11 @@ class SheetPdfExporter {
         painter: (graphics, _) {
           _SheetPdfRenderer(
             graphics: graphics,
+            document: document.document,
             ops: ops,
             pageHeight: pageHeight,
             pageScale: pageScale,
-            fonts: _PdfFonts(graphics.document, fontBytes),
+            fonts: _PdfFonts(document.document, fontBytes),
           ).paint();
         },
       ),
@@ -124,11 +125,13 @@ class _PdfFonts {
 
 class _SheetPdfRenderer {
   final PdfGraphics graphics;
+  final PdfDocument document;
   final Int32List ops;
   final double pageHeight, pageScale;
   final _PdfFonts fonts;
   _SheetPdfRenderer({
-    required this.graphics, required this.ops, required this.pageHeight,
+    required this.graphics, required this.document, required this.ops,
+    required this.pageHeight,
     required this.pageScale, required this.fonts,
   });
 
@@ -361,7 +364,7 @@ class _SheetPdfRenderer {
   void _drawImage(int index, double x, double y, double w, double h) {
     final image = _images.putIfAbsent(index, () {
       try {
-        return PdfImage.file(graphics.document,
+        return PdfImage.file(document,
             bytes: Sheet.image(index),
             orientation: PdfImageOrientation.topLeft);
       } catch (error) {
