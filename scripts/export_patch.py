@@ -39,6 +39,95 @@ replace("lib/core.dart", "  // Writes a copy, which doesn't count as saved.",
           format.toNativeUtf8(allocator: arena)).toDartString());
 
   // Writes a copy, which doesn't count as saved.""")
+replace("lib/main.dart",
+        "  static final _images = <int, ui.Image?>{};\n  static final _texts = <(String, int, int, int), TextPainter>{};",
+        """  static final _images = <int, ui.Image?>{};
+  static final _imageLoads = <int, Future<ui.Image>>{};
+  static final _texts = <(String, int, int, int), TextPainter>{};
+
+  static Future<ui.Image> _loadImage(int i) {
+    final cached = _images[i];
+    if (cached != null) return Future.value(cached);
+    return _imageLoads.putIfAbsent(i, () {
+      _images[i] = null;
+      final ready = Completer<ui.Image>();
+      ui.decodeImageFromList(Sheet.image(i), (image) {
+        _images[i] = image;
+        _loaded.value++;
+        ready.complete(image);
+      });
+      return ready.future;
+    });
+  }
+
+  static Future<void> prepareImages(Int32List ops) async {
+    final indexes = <int>{};
+    var i = 0;
+    int take() {
+      if (i >= ops.length) throw FormatException('Incomplete drawing operation');
+      return ops[i++];
+    }
+    void skip(int count) {
+      if (count < 0 || count > ops.length - i) {
+        throw FormatException('Invalid drawing operation at offset $i');
+      }
+      i += count;
+    }
+    while (i < ops.length) {
+      final code = take();
+      if (code < 0 || code >= Op.values.length) {
+        throw FormatException('Unknown drawing operation at offset ${i - 1}');
+      }
+      switch (Op.values[code]) {
+        case Op.pen: skip(3);
+        case Op.noPen:
+        case Op.noBrush: break;
+        case Op.brush:
+        case Op.textColor: skip(1);
+        case Op.font: skip(2);
+        case Op.text:
+          skip(2);
+          final count = take();
+          skip(count);
+        case Op.line: skip(4);
+        case Op.lines:
+        case Op.polygon:
+          final count = take();
+          if (count < 0 || count > (ops.length - i) ~/ 2) {
+            throw FormatException('Invalid point count at offset $i');
+          }
+          skip(count * 2);
+        case Op.rect: skip(4);
+        case Op.roundedRect: skip(5);
+        case Op.ellipse: skip(4);
+        case Op.picture:
+          final image = take();
+          final fold = take();
+          skip(4);
+          if (fold == 0 && image >= 0) indexes.add(image);
+        case Op.bend: skip(3);
+        case Op.scale: skip(2);
+      }
+    }
+    await Future.wait<ui.Image>(indexes.map(_loadImage));
+  }""")
+replace("lib/main.dart",
+        """  ui.Image? _image(int i) {
+    if (_images.containsKey(i)) return _images[i];
+    _images[i] = null;
+    ui.decodeImageFromList(Sheet.image(i), (image) {
+      _images[i] = image;
+      _loaded.value++;
+    });
+    return null;
+  }""",
+        """  ui.Image? _image(int i) {
+    final image = _images[i];
+    if (image != null) return image;
+    unawaited(_loadImage(i).then<void>((_) {}));
+    return null;
+  }""")
+
 replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", """
   Future<void> _exportPng() async {
     final size = sheet.size;
