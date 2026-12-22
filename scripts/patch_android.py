@@ -59,7 +59,7 @@ replace("lib/main.dart",
     return (await getApplicationDocumentsDirectory()).path;
   }''')
 replace("lib/main.dart", '    if (_ios) {\n      _documents.setMethodCallHandler',
-        '''    if (Platform.isAndroid) {
+        '''if (Platform.isAndroid) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         const channel = MethodChannel('treesheets/storage');
         if (await channel.invokeMethod<bool>('hasAccess') != true && mounted) {
@@ -69,5 +69,40 @@ replace("lib/main.dart", '    if (_ios) {\n      _documents.setMethodCallHandler
     }
     if (_ios) {
       _documents.setMethodCallHandler''')
+pdf_source = Path(__file__).with_name("pdf_export.dart")
+(p / "lib" / "pdf_export.dart").write_text(pdf_source.read_text())
+replace("pubspec.yaml", "  image: ^4.13.1", "  image: ^4.13.1\n  pdf: ^3.14.0")
+replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'pdf_export.dart';")
+replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", '''  Future<void> _exportPdf() async {
+    final name = await _ask('Export PDF', 'Name of the exported file',
+        text: sheet.name.replaceFirst(RegExp(r'\\.cts$'), '') + '.pdf');
+    if (name == null || name.trim().isEmpty) return;
+    if (name.contains('/') || name.contains(String.fromCharCode(92))) {
+      _redraw('Please enter a filename, not a path');
+      return;
+    }
+    final filename = name.toLowerCase().endsWith('.pdf') ? name : '$name.pdf';
+    final path = '${await _folder()}/$filename';
+    if (await File(path).exists()) {
+      if (!mounted) return;
+      final overwrite = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: const Text('Replace file?'), content: Text(filename), actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Replace')),
+        ]));
+      if (overwrite != true) return;
+    }
+    try {
+      final bytes = await renderSheetPdf(sheet);
+      await File(path).writeAsBytes(bytes, flush: true);
+      if (mounted) _redraw('Exported $filename (${(bytes.length / 1024).ceil()} KB)');
+    } catch (e) {
+      if (mounted) _redraw('PDF export failed: $e');
+    }
+  }
 
+  void _new() => _show(Sheet.create(3, 3));''')
+replace("lib/main.dart",
+        "              MenuItemButton(onPressed: _openSearch, child: const Text('Search')),",
+        "              MenuItemButton(onPressed: _exportPdf, child: const Text('Export PDF…')),\n              MenuItemButton(onPressed: _openSearch, child: const Text('Search')),")
 exec((Path(__file__).parent / "export_patch.py").read_text())
