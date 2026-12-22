@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Apply Android-only changes to the pinned upstream checkout."""
 from pathlib import Path
+import os
+import shutil
+import urllib.request
 import sys
 p = Path(sys.argv[1]) / "mobile"
 
@@ -75,7 +78,41 @@ replace("lib/main.dart", '    if (_ios) {\n      _documents.setMethodCallHandler
       _documents.setMethodCallHandler''')
 
 replace("pubspec.yaml", "  image: ^4.13.1", "  image: ^4.13.1\n  pdf: ^3.14.0")
+replace("pubspec.yaml", "flutter:\n\n  # The following line ensures that the Material Icons font", """flutter:
+  fonts:
+    - family: TreeSheetsRoboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Roboto-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Roboto-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: TreeSheetsMono
+      fonts:
+        - asset: assets/fonts/RobotoMono-Regular.ttf
+
+  # The following line ensures that the Material Icons font""")
+replace("lib/core.dart", "fontFamily: style & styleFixed != 0 ? 'monospace' : null,", "fontFamily: style & styleFixed != 0 ? 'TreeSheetsMono' : 'TreeSheetsRoboto',")
 replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'pdf_export.dart';")
+
+# Bundle deterministic font files from the exact Flutter SDK used for the build.
+# The same files are registered with Flutter and embedded in exported PDFs.
+font_dir = p / "assets" / "fonts"
+font_dir.mkdir(parents=True, exist_ok=True)
+material_fonts = Path(os.environ["FLUTTER_ROOT"]) / "bin" / "cache" / "artifacts" / "material_fonts"
+for filename in ("Roboto-Regular.ttf", "Roboto-Bold.ttf", "Roboto-Italic.ttf", "Roboto-BoldItalic.ttf"):
+    source = material_fonts / filename
+    if not source.is_file():
+        raise RuntimeError(f"Flutter SDK font is missing: {source}")
+    shutil.copyfile(source, font_dir / filename)
+# Roboto Mono is not part of Flutter's Material font bundle. Pin its source commit.
+mono_base = "https://raw.githubusercontent.com/googlefonts/RobotoMono/7bf0b33178844cc7d0c9915b746ece1be7f46bea/fonts/ttf/"
+urllib.request.urlretrieve(mono_base + "RobotoMono-Regular.ttf", font_dir / "RobotoMono-Regular.ttf")
+mono_license = "https://raw.githubusercontent.com/googlefonts/RobotoMono/7bf0b33178844cc7d0c9915b746ece1be7f46bea/OFL.txt"
+urllib.request.urlretrieve(mono_license, font_dir / "RobotoMono-OFL.txt")
 
 # Install the vector PDF renderer in the upstream Flutter app.
 pdf_source = Path(__file__).with_name("pdf_export.dart")
