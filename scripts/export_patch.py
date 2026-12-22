@@ -269,7 +269,7 @@ replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", """
   }
 
   void _new() => _show(Sheet.create(3, 3));""")
-replace("lib/main.dart", "              MenuItemButton(onPressed: _openSearch, child: const Text('Search')),",
+replace("lib/main.dart", "MenuItemButton(onPressed: _openSearch, child: const Text('Search')),",
         """              SubmenuButton(
                 menuChildren: [
                   MenuItemButton(onPressed: _exportPng, child: const Text('PNG image…')),
