@@ -1,6 +1,7 @@
 // Vector PDF renderer for the TreeSheets drawing operation stream.
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show Offset;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'core.dart';
