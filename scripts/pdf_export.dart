@@ -58,10 +58,11 @@ class SheetPdfExporter {
 }
 
 class _PdfFontBytes {
-  final Uint8List regular, bold, italic, boldItalic, monospace, fallback;
+  final Uint8List regular, bold, italic, boldItalic, monospace;
+  final Uint8List? fallback;
   const _PdfFontBytes({
     required this.regular, required this.bold, required this.italic,
-    required this.boldItalic, required this.monospace, required this.fallback,
+    required this.boldItalic, required this.monospace, this.fallback,
   });
 
   static Future<Uint8List> _read(List<String> paths, String description) async {
@@ -77,6 +78,18 @@ class _PdfFontBytes {
         paths.join(', '));
   }
 
+  static Future<Uint8List?> _readOptional(List<String> paths) async {
+    for (final path in paths) {
+      try {
+        final file = File(path);
+        if (await file.exists()) return await file.readAsBytes();
+      } on FileSystemException {
+        // Try the next system font path.
+      }
+    }
+    return null;
+  }
+
   static Future<_PdfFontBytes> load() async {
     final values = await Future.wait<Uint8List>([
       _read(['/system/fonts/Roboto-Regular.ttf',
@@ -89,24 +102,33 @@ class _PdfFontBytes {
         '/system/fonts/RobotoStatic-BoldItalic.ttf'], 'Roboto Bold Italic'),
       _read(['/system/fonts/DroidSansMono.ttf',
         '/system/fonts/RobotoMono-Regular.ttf'], 'Android Monospace'),
-      _read(['/system/fonts/NotoSans-Regular.ttf'], 'Noto Sans fallback'),
+    ]);
+    // Noto is optional: Roboto already covers the common Latin text used in
+    // tutorials (including German umlauts). Some Android builds omit the
+    // standalone NotoSans-Regular.ttf file entirely.
+    final fallback = await _readOptional([
+      '/system/fonts/NotoSans-Regular.ttf',
+      '/system/fonts/NotoSansUI-Regular.ttf',
     ]);
     return _PdfFontBytes(
       regular: values[0], bold: values[1], italic: values[2],
-      boldItalic: values[3], monospace: values[4], fallback: values[5],
+      boldItalic: values[3], monospace: values[4], fallback: fallback,
     );
   }
 }
 
 class _PdfFonts {
-  final PdfFont regular, bold, italic, boldItalic, monospace, fallback;
+  final PdfFont regular, bold, italic, boldItalic, monospace;
+  final PdfFont? fallback;
   _PdfFonts(PdfDocument document, _PdfFontBytes bytes)
       : regular = PdfTtfFont(document, ByteData.sublistView(bytes.regular)),
         bold = PdfTtfFont(document, ByteData.sublistView(bytes.bold)),
         italic = PdfTtfFont(document, ByteData.sublistView(bytes.italic)),
         boldItalic = PdfTtfFont(document, ByteData.sublistView(bytes.boldItalic)),
         monospace = PdfTtfFont(document, ByteData.sublistView(bytes.monospace)),
-        fallback = PdfTtfFont(document, ByteData.sublistView(bytes.fallback));
+        fallback = bytes.fallback == null
+            ? null
+            : PdfTtfFont(document, ByteData.sublistView(bytes.fallback));
 
   PdfFont select(int style, String text) {
     final fixed = style & styleFixed != 0;
@@ -116,7 +138,10 @@ class _PdfFonts {
         isBold ? (isItalic ? boldItalic : bold) :
         (isItalic ? italic : regular);
     if (text.runes.every(primary.isRuneSupported)) return primary;
-    if (text.runes.every(fallback.isRuneSupported)) return fallback;
+    final alternate = fallback;
+    if (alternate != null && text.runes.every(alternate.isRuneSupported)) {
+      return alternate;
+    }
     final missing = text.runes.where((r) => !primary.isRuneSupported(r))
         .take(8).map((r) => 'U+' + r.toRadixString(16).toUpperCase()).join(', ');
     throw UnsupportedError('Android fonts cannot represent characters: ' + missing);
