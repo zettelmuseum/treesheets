@@ -122,4 +122,4 @@ replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", '''  Fut
 # Add the PDF item after export_patch.py has installed the Export submenu.
 replace("lib/main.dart",
         "              MenuItemButton(onPressed: _openSearch, child: const Text('Search')),",
-        "              MenuItemButton(onPressed: _exportPdf, child: const Text('Export PDF…')),\n              MenuItemButton(onPressed: _openSearch, child: const Text('Search'))")
+        "              MenuItemButton(onPressed: _exportPdf, child: const Text('Export PDF…')),\n              MenuItemButton(onPressed: _openSearch, child: const Text('Search')),")
