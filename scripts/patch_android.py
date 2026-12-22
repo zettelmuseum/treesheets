@@ -74,11 +74,8 @@ replace("lib/main.dart", '    if (_ios) {\n      _documents.setMethodCallHandler
     if (_ios) {
       _documents.setMethodCallHandler''')
 
-# Install the standalone vector PDF renderer into the upstream Flutter app.
-pdf_source = Path(__file__).with_name("pdf_export.dart")
-(p / "lib" / "pdf_export.dart").write_text(pdf_source.read_text())
 replace("pubspec.yaml", "  image: ^4.13.1", "  image: ^4.13.1\n  pdf: ^3.14.0")
-replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'package:pdf/pdf.dart';\nimport 'package:pdf/widgets.dart' as pw;")
+replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'dart:typed_data';\nimport 'package:pdf/pdf.dart';\nimport 'package:pdf/widgets.dart' as pw;")
 
 
 
