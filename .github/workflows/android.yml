@@ -1,4 +1,4 @@
-name: TreeSheets PDF visual comparison (APK temporarily disabled)
+name: TreeSheets Android and PDF visual comparison
 on:
   push:
   workflow_dispatch:
@@ -12,6 +12,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Install Linux visual-test dependencies
         run: |
           sudo apt-get update
@@ -40,3 +44,10 @@ jobs:
           name: treesheets-pdf-visual-comparison
           path: visual-regression/
           if-no-files-found: warn
+      - name: Build ARM64 APK
+        working-directory: upstream/mobile
+        run: flutter build apk --release --target-platform android-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: treesheets-arm64
+          path: upstream/mobile/build/app/outputs/flutter-apk/app-release.apk
