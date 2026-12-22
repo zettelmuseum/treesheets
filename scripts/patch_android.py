@@ -115,7 +115,7 @@ replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", '''  Fut
   void _new() => _show(Sheet.create(3, 3));''')
 
 replace("lib/main.dart",
-        "MenuItemButton(onPressed: _openSearch, child: const Text('Search')),",
+        "              MenuItemButton(onPressed: _openSearch, child: const Text('Search')),",
         "              MenuItemButton(onPressed: _exportPdf, child: const Text('Export PDF…')),\n              MenuItemButton(onPressed: _openSearch, child: const Text('Search'))")
 
 exec((Path(__file__).parent / "export_patch.py").read_text())
