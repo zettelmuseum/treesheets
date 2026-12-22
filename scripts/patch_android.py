@@ -78,14 +78,14 @@ replace("lib/main.dart", '    if (_ios) {\n      _documents.setMethodCallHandler
 pdf_source = Path(__file__).with_name("pdf_export.dart")
 (p / "lib" / "pdf_export.dart").write_text(pdf_source.read_text())
 replace("pubspec.yaml", "  image: ^4.13.1", "  image: ^4.13.1\n  pdf: ^3.14.0")
-replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'pdf_export.dart';")
+replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'package:pdf/pdf.dart';\nimport 'package:pdf/widgets.dart' as pw;")
 
 
 
 exec((Path(__file__).parent / "export_patch.py").read_text())
 
 # Add the PDF handler after the PNG/text export patch, which also extends _new().
-replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", '''  Future<void> _exportPdf() async {
+replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", """  Future<void> _exportPdf() async {
     final currentName = sheet.name;
     final baseName = currentName.endsWith('.cts')
         ? currentName.substring(0, currentName.length - 4)
@@ -109,15 +109,68 @@ replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", '''  Fut
       if (overwrite != true) return;
     }
     try {
-      final bytes = await renderSheetPdf(sheet);
+      final size = sheet.size;
+      if (size.width <= 0 || size.height <= 0) {
+        throw StateError('The document has no drawable area.');
+      }
+      final ops = sheet.render(Offset.zero & size);
+
+      // Use the very same operation painter as the on-screen view. Load every
+      // referenced image before painting, because the screen painter normally
+      // loads images asynchronously over subsequent frames.
+      await SheetPainter.prepareImages(ops);
+
+      // Render at up to 192 dpi while bounding memory use and Flutter's image
+      // dimensions. The PDF contains the exact Flutter-rendered page as an image.
+      const maxPixels = 16000000.0;
+      const maxDimension = 12000.0;
+      final scale = [
+        2.0,
+        (maxPixels / (size.width * size.height)).sqrt(),
+        maxDimension / size.width,
+        maxDimension / size.height,
+      ].reduce((a, b) => a < b ? a : b);
+      if (!scale.isFinite || scale <= 0) {
+        throw StateError('The document is too large to render.');
+      }
+      final pixelWidth = (size.width * scale).round().clamp(1, 12000);
+      final pixelHeight = (size.height * scale).round().clamp(1, 12000);
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      canvas.scale(scale);
+      SheetPainter(ops, scale).paint(canvas, size);
+      final picture = recorder.endRecording();
+      Uint8List png;
+      try {
+        final image = await picture.toImage(pixelWidth, pixelHeight);
+        try {
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          if (data == null) throw StateError('Could not encode the PDF page.');
+          png = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+        } finally {
+          image.dispose();
+        }
+      } finally {
+        picture.dispose();
+      }
+
+      final pageWidth = size.width * 0.75;
+      final pageHeight = size.height * 0.75;
+      final document = pw.Document(compress: true);
+      document.addPage(pw.Page(
+        pageFormat: PdfPageFormat(pageWidth, pageHeight, marginAll: 0),
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.fill),
+      ));
+      final bytes = await document.save();
       await File(path).writeAsBytes(bytes, flush: true);
-      if (mounted) _redraw('Exported $filename (${(bytes.length / 1024).ceil()} KB)');
+      if (mounted) _redraw('Exported $filename (${pixelWidth} × ${pixelHeight} px)');
     } catch (e) {
       if (mounted) _redraw('PDF export failed: $e');
     }
   }
 
-  void _new() => _show(Sheet.create(3, 3));''')
+  void _new() => _show(Sheet.create(3, 3));""")
 
 # Add the PDF item after export_patch.py has installed the Export submenu.
 replace("lib/main.dart",
