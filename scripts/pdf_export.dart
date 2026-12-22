@@ -390,49 +390,54 @@ class _SheetPdfRenderer {
       textDirection: TextDirection.ltr,
     )..layout();
     final logicalFontHeight = _fontSize * 4.0 / 3.0;
-    final screenScale = _logicalToPdf * pageScale;
-    final sx = screenScale * _scaleX;
-    final sy = screenScale * _scaleY;
     if (logicalFontHeight * math.max(_scaleX, _scaleY) < 1.5) {
       graphics
         ..saveContext()
         ..setGraphicState(PdfGraphicState(fillOpacity: 90 / 255))
         ..setFillColor(_color(_textColor))
-        ..drawRect(x * sx, pageHeight - (y + logicalFontHeight * 0.3) * sy,
-            codePointLength * logicalFontHeight * 0.5 * sx,
-            logicalFontHeight * 0.5 * sy)
+        ..drawRect(x, y + logicalFontHeight * 0.3,
+            codePointLength * logicalFontHeight * 0.5, logicalFontHeight * 0.5)
         ..fillPath()
         ..restoreContext();
       return;
     }
     final font = fonts.select(_fontStyle, text);
-    final fontSize = _fontSize * pageScale * _scaleY;
+    final fontSize = _fontSize * 4.0 / 3.0;
     final pdfAdvance = font.stringMetrics(text).advanceWidth * fontSize;
-    final targetWidth = painter.width * sx;
     final horizontalScale = pdfAdvance > 0
-        ? (targetWidth / pdfAdvance).clamp(0.5, 2.0).toDouble()
+        ? (painter.width / pdfAdvance).clamp(0.5, 2.0).toDouble()
         : 1.0;
     final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-    final baselineY = pageHeight - (y + baseline) * sy;
-    // PDF text uses explicit page coordinates here. Unlike path drawing,
-    // PdfGraphics.drawString establishes its own text matrix, so relying on
-    // the current graphics CTM caused nested Op.scale runs to lose their
-    // document position. Convert the Flutter baseline and font metrics
-    // directly into page points instead.
-    graphics..setFillColor(_color(_textColor))
-      ..drawString(font, fontSize, text, x * sx, baselineY,
+    final screenScale = _logicalToPdf * pageScale;
+    final textTransform = Matrix4.identity()
+      ..setEntry(0, 0, screenScale * _scaleX)
+      ..setEntry(1, 1, -screenScale * _scaleY)
+      ..setEntry(1, 3, pageHeight - (y + baseline) * screenScale * _scaleY);
+
+    // setTransform() appends a PDF cm operation; it does not replace the
+    // current CTM. Pop the screen transform first, draw the text in its own
+    // top-left-to-PDF transform, then restore the screen transform.
+    graphics.restoreContext();
+    graphics.saveContext();
+    graphics..setTransform(textTransform)
+      ..setFillColor(_color(_textColor))
+      ..drawString(font, fontSize, text, x, 0,
           scale: horizontalScale, mode: PdfTextRenderingMode.fill);
+    graphics.restoreContext();
+    graphics.saveContext();
+    graphics.setTransform(_screenTransform());
 
     final decoration = _fontStyle & (styleUnderline | styleStrikethru);
     if (decoration == 0 || painter.width <= 0) return;
     graphics..setStrokeColor(_color(_textColor))
       ..setLineWidth(math.max(0.65, fontSize / 16));
     if (_fontStyle & styleUnderline != 0) {
-      final lineY = pageHeight - (y + baseline + _fontSize * 4.0 / 3.0 * 0.08) * sy;
-      graphics..drawLine(x * sx, lineY, x * sx + targetWidth, lineY)..strokePath();
+      final lineY = y + baseline + fontSize * 0.08;
+      graphics..drawLine(x, lineY, x + painter.width, lineY)..strokePath();
     }
     if (_fontStyle & styleStrikethru != 0) {
-      final lineY = pageHeight - (y + baseline - _fontSize * 4.0 / 3.0 * 0.32) * sy;
-      graphics..drawLine(x * sx, lineY, x * sx + targetWidth, lineY)..strokePath();
+      final lineY = y + baseline - fontSize * 0.32;
+      graphics..drawLine(x, lineY, x + painter.width, lineY)..strokePath();
     }
-  }}
+  }
+}
