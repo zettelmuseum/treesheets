@@ -5,7 +5,9 @@ sheet = p.parent / "src/sheet.h"
 s = sheet.read_text()
 a = doc.index("    wxString ExportText(")
 b = doc.index("\n    // Takes effect with the next save.", a)
-exporter = doc[a:b]
+# The desktop exporter refers to System, which is not included in the headless
+# Android core. NewName is defined by Shared, the base used by both frontends.
+exporter = doc[a:b].replace("treesheets::System::NewName(filename)", "Shared::NewName(filename)")
 a = doc.index("    bool ExportAllImages(")
 b = doc.index("\n    }", a) + len("\n    }")
 exporter += "\n" + doc[a:b] + "\n"
