@@ -40,7 +40,7 @@ replace("lib/core.dart", "  // Writes a copy, which doesn't count as saved.",
 
   // Writes a copy, which doesn't count as saved.""")
 replace("lib/main.dart",
-        "  static final _images = <int, ui.Image?>{};\n  static final _texts =",
+        "  static final _images = <int, ui.Image?>{};\n  static final _texts = <(String, int, int, int), TextPainter>{};",
         """  static final _images = <int, ui.Image?>{};
   static final _imageLoads = <int, Future<ui.Image>>{};
   static final _texts = <(String, int, int, int), TextPainter>{};
