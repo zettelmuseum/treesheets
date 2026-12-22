@@ -10,7 +10,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          # Android Lint in the current Flutter/AGP toolchain calls Java 21 APIs.
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
