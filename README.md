@@ -1,6 +1,6 @@
 # TreeSheets Android – ARM64
 
-Ziel: APK für Android mit öffentlichem Ordner `Documents/treesheets`, nativen Text-Exporten, PNG-Bildexport mit einstellbarer Auflösung und echtem Vektor-PDF-Export.
+Ziel: APK für Android mit öffentlichem Ordner `Documents/treesheets`, nativen Text-Exporten, PNG-Bildexport mit einstellbarer Auflösung und PDF-Export über exakt denselben Flutter-Zeichenpfad wie die App-Ansicht.
 
 ## Build
 
@@ -13,7 +13,7 @@ Die Android-Anpassungen werden durch `scripts/patch_android.py` und `scripts/exp
 - Android: Standardordner `/storage/emulated/0/Documents/treesheets` statt privatem App-Verzeichnis; Android 11+ benötigt die Sonderberechtigung „Zugriff auf alle Dateien“.
 - Text-Export: XML, HTML-Varianten, eingerückter Text, CSV und TSV; HTML mit Bildern erzeugt zusätzliche Bilddateien.
 - PNG-Export: Flutter-Zeichenpfad, Auflösung 50 %, 100 %, 200 % oder 400 %, maximal 8192 Pixel pro Seite und 16 Megapixel insgesamt.
-- PDF-Export: eigener Dart-Renderer auf Basis des TreeSheets-Zeichenoperationsstroms. Linien, Polygone, Rechtecke, Ellipsen, Rundungen, Text und Skalierungen werden als Vektorelemente ausgegeben; Zellbilder bleiben eingebettete PNG-/JPEG-Bilder. Eine einzelne maßstabsgetreue Seite, bei Bedarf auf übliche PDF-Seitenmaße verkleinert. Keine wxWidgets-Abhängigkeit, kein Bitmap-Screenshot.
+- PDF-Export: verwendet denselben `SheetPainter` wie die Bildschirmansicht – einschließlich Flutter-Textlayout, Farben, Strichstärken, Formen, Skalierungen und dekodierter Zellbilder. Der vollständige Dokumentinhalt wird mit diesem Painter in hoher Auflösung gerendert und als Bild in eine einzelne PDF-Seite eingebettet. Dadurch gibt es keine abweichende zweite Zeichenimplementierung und keine eigenen Operation-Parser für PDF. Die Rasterauflösung wird speicherbegrenzt (max. 16 Megapixel, max. 12.000 Pixel je Kante); die PDF-Seitengröße bleibt innerhalb der PDF-Grenzen. Der PDF-Inhalt ist deshalb nicht vektorbasiert und Text nicht als PDF-Text auswählbar.
 - Vorhandene Zieldateien erfordern eine Bestätigung. Nur Android ARM64 wird als APK gebaut.
 
 ## Versionierung
