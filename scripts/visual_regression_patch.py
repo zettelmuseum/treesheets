@@ -81,7 +81,9 @@ replacement = """  if (args.isNotEmpty && args.first == '--visual-regression') {
       stderr.writeln(stack);
       exitCode = 1;
     }
-    return;
+    // A Flutter desktop embedder keeps its event loop alive after the test
+    // helper has finished. Exit explicitly so CI can continue to PDF rasterization.
+    exit(exitCode);
   }
   runApp(TreeSheetsApp(args.isEmpty ? null : args.first));"""
 if source.count(needle) != 1:
