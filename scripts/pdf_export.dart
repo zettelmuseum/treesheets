@@ -410,9 +410,16 @@ class _SheetPdfRenderer {
         ? (painter.width / pdfAdvance).clamp(0.5, 2.0).toDouble()
         : 1.0;
     final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    // drawString replaces the active PDF transform. Rebuild the complete
+    // screen-to-page transform here, including this text run's baseline.
+    // The 4/3 font-size compensation above is intentional: the 0.75
+    // logical-pixel-to-point transform below brings it back to Flutter's
+    // original logical font size in PDF points.
+    final screenScale = _logicalToPdf * pageScale;
     final textTransform = Matrix4.identity()
-      ..setEntry(1, 1, -1)
-      ..setEntry(1, 3, baseline);
+      ..setEntry(0, 0, screenScale * _scaleX)
+      ..setEntry(1, 1, -screenScale * _scaleY)
+      ..setEntry(1, 3, pageHeight - (y + baseline) * screenScale * _scaleY);
     graphics..saveContext()..setTransform(textTransform)
       ..setFillColor(_color(_textColor))
       ..drawString(font, fontSize, text, x, 0,
