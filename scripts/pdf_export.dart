@@ -320,22 +320,35 @@ class _SheetPdfRenderer {
     if (_brushColor == null && _penColor == null) return;
     if (_brushColor != null) graphics.setFillColor(_brushColor);
     if (_penColor != null) _setPen();
-    graphics..drawRRect(x, y, w, h, radius, radius)..fillAndStrokePath(close: true);
+    graphics.drawRRect(x, y, w, h, radius, radius);
+    if (_brushColor != null && _penColor != null) {
+      graphics.fillAndStrokePath(close: true);
+    } else if (_brushColor != null) {
+      graphics.fillPath();
+    } else {
+      graphics.strokePath(close: true);
+    }
   }
 
   void _drawEllipse(double x, double y, double w, double h) {
     if (_brushColor == null && _penColor == null) return;
     if (_brushColor != null) graphics.setFillColor(_brushColor);
     if (_penColor != null) _setPen();
-    graphics
-      ..drawEllipse(x + w / 2, y + h / 2, w / 2, h / 2)
-      ..fillAndStrokePath(close: true);
+    graphics.drawEllipse(x + w / 2, y + h / 2, w / 2, h / 2);
+    if (_brushColor != null && _penColor != null) {
+      graphics.fillAndStrokePath(close: true);
+    } else if (_brushColor != null) {
+      graphics.fillPath();
+    } else {
+      graphics.strokePath(close: true);
+    }
   }
 
   void _drawFoldIcon(double x, double y, double w, double h) {
     const color = PdfColor(0.502, 0.502, 0.502);
-    final left = x + w / 6, top = y + h / 6;
-    final right = x + w - w / 6, bottom = y + h - h / 6;
+    final inset = w / 6;
+    final left = x + inset, top = y + inset;
+    final right = x + w - inset, bottom = y + h - inset;
     final innerW = right - left, innerH = bottom - top;
     graphics..setStrokeColor(color)..setLineWidth(0)
       ..drawRect(left, top, innerW, innerH)..strokePath()
@@ -369,7 +382,6 @@ class _SheetPdfRenderer {
   }
 
   void _drawBend(double x, double y, bool up) {
-    if (_penColor == null) return;
     const color = PdfColor(0.502, 0.502, 0.502);
     final start = ui.Offset(x, up ? y + 8 : y);
     final control = ui.Offset(x, y + 4), end = ui.Offset(x + 4, y + 4);
@@ -389,6 +401,17 @@ class _SheetPdfRenderer {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
+    // Match SheetPainter's tiny-text optimization at the export's 1:1
+    // document scale. It deliberately draws a translucent bar instead.
+    final logicalFontHeight = _fontSize * 4.0 / 3.0;
+    if (logicalFontHeight < 1.5) {
+      graphics
+        ..setFillColor(_color(_textColor).withAlpha(90 / 255))
+        ..drawRect(x, y + logicalFontHeight * 0.3,
+            text.length * logicalFontHeight * 0.5, logicalFontHeight * 0.5)
+        ..fillPath();
+      return;
+    }
     final font = fonts.select(_fontStyle, text);
     final fontSize = _fontSize * 4.0 / 3.0;
     final pdfAdvance = font.stringMetrics(text).advanceWidth * fontSize;
