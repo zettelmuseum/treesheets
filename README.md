@@ -1,6 +1,6 @@
 # TreeSheets Android – ARM64
 
-Ziel: APK für Android mit öffentlichem Ordner `Documents/treesheets`, nativen Text-Exporten, PNG-Bildexport mit einstellbarer Auflösung und PDF-Export über exakt denselben Flutter-Zeichenpfad wie die App-Ansicht.
+Ziel: APK für Android mit öffentlichem Ordner `Documents/treesheets`, nativen Text-Exporten, PNG-Bildexport mit einstellbarer Auflösung und vektorbasierter PDF-Ausgabe aus dem originalen TreeSheets-Zeichenoperationsstrom.
 
 ## Build
 
@@ -13,7 +13,7 @@ Die Android-Anpassungen werden durch `scripts/patch_android.py` und `scripts/exp
 - Android: Standardordner `/storage/emulated/0/Documents/treesheets` statt privatem App-Verzeichnis; Android 11+ benötigt die Sonderberechtigung „Zugriff auf alle Dateien“.
 - Text-Export: XML, HTML-Varianten, eingerückter Text, CSV und TSV; HTML mit Bildern erzeugt zusätzliche Bilddateien.
 - PNG-Export: Flutter-Zeichenpfad, Auflösung 50 %, 100 %, 200 % oder 400 %, maximal 8192 Pixel pro Seite und 16 Megapixel insgesamt.
-- PDF-Export: verwendet denselben `SheetPainter` wie die Bildschirmansicht – einschließlich Flutter-Textlayout, Farben, Strichstärken, Formen, Skalierungen und dekodierter Zellbilder. Der vollständige Dokumentinhalt wird mit diesem Painter in hoher Auflösung gerendert und als Bild in eine einzelne PDF-Seite eingebettet. Dadurch gibt es keine abweichende zweite Zeichenimplementierung und keine eigenen Operation-Parser für PDF. Die Rasterauflösung wird speicherbegrenzt (max. 16 Megapixel, max. 12.000 Pixel je Kante); die PDF-Seitengröße bleibt innerhalb der PDF-Grenzen. Der PDF-Inhalt ist deshalb nicht vektorbasiert und Text nicht als PDF-Text auswählbar.
+- PDF-Export: liest denselben `Sheet.render()`-Operationsstrom wie `SheetPainter` und setzt jede Operation als PDF-Grafikoperation um. Linien, Polygone, Rechtecke, Rundungen, Ellipsen und Bézier-Verbindungen bleiben echte Vektoren; Texte werden mit eingebetteten Android-Systemschriften als PDF-Text ausgegeben; Zellbilder werden als einzelne PNG-/JPEG-Bildobjekte eingebettet. Die Zeichenreihenfolge, Farben, Koordinaten, Strichbreiten und Skalierungsoperationen folgen dem Flutter-Painter. Die Seite wird proportional auf die PDF-Grenze von 14.400 pt begrenzt. Es wird kein Screenshot und kein gerastertes Gesamtbild erzeugt.
 - Vorhandene Zieldateien erfordern eine Bestätigung. Nur Android ARM64 wird als APK gebaut.
 
 ## Versionierung
