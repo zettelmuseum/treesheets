@@ -406,10 +406,13 @@ class _SheetPdfRenderer {
     final logicalFontHeight = _fontSize * 4.0 / 3.0;
     if (logicalFontHeight < 1.5) {
       graphics
-        ..setFillColor(_color(_textColor).withAlpha(90 / 255))
+        ..saveContext()
+        ..setGraphicState(PdfGraphicState(fillOpacity: 90 / 255))
+        ..setFillColor(_color(_textColor))
         ..drawRect(x, y + logicalFontHeight * 0.3,
             text.length * logicalFontHeight * 0.5, logicalFontHeight * 0.5)
-        ..fillPath();
+        ..fillPath()
+        ..restoreContext();
       return;
     }
     final font = fonts.select(_fontStyle, text);
