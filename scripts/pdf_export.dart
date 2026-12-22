@@ -14,6 +14,7 @@ String _hexColor(int c) {
 }
 String _sheetSvg(Int32List ops, double width, double height) {
   final out=StringBuffer('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="$width" height="$height" viewBox="0 0 $width $height">');
+  out.write('<g>');
   var i=0, penColor='#000000', brushColor='#ffffff', textColor='#000000';
   var penWidth=1.0, pen=true, brush=true, fontSize=12.0, fontStyle=0, dash='';
   int next() { if(i>=ops.length) throw const FormatException('Incomplete drawing operation'); return ops[i++]; }
