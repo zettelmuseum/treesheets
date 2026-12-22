@@ -132,7 +132,7 @@ replace("lib/main.dart",
         """  ui.Image? _image(int i) {
     final image = _images[i];
     if (image != null) return image;
-    unawaited(_loadImage(i));
+    unawaited(_loadImage(i).then<void>((_) {}));
     return null;
   }""")
 replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", """
