@@ -411,7 +411,7 @@ class _SheetPdfRenderer {
     final screenScale = _logicalToPdf * pageScale;
     final textTransform = Matrix4.identity()
       ..setEntry(0, 0, screenScale * _scaleX)
-      ..setEntry(1, 1, -screenScale * _scaleY)
+      ..setEntry(1, 1, screenScale * _scaleY)
       ..setEntry(1, 3, pageHeight - (y + baseline) * screenScale * _scaleY);
 
     // setTransform() appends a PDF cm operation; it does not replace the
