@@ -80,6 +80,11 @@ pdf_source = Path(__file__).with_name("pdf_export.dart")
 replace("pubspec.yaml", "  image: ^4.13.1", "  image: ^4.13.1\n  pdf: ^3.14.0")
 replace("lib/main.dart", "import 'core.dart';", "import 'core.dart';\nimport 'pdf_export.dart';")
 
+
+
+exec((Path(__file__).parent / "export_patch.py").read_text())
+
+# Add the PDF handler after the PNG/text export patch, which also extends _new().
 replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", '''  Future<void> _exportPdf() async {
     final currentName = sheet.name;
     final baseName = currentName.endsWith('.cts')
@@ -113,8 +118,6 @@ replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", '''  Fut
   }
 
   void _new() => _show(Sheet.create(3, 3));''')
-
-exec((Path(__file__).parent / "export_patch.py").read_text())
 
 # Add the PDF item after export_patch.py has installed the Export submenu.
 replace("lib/main.dart",
