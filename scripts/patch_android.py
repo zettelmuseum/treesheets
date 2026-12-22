@@ -151,8 +151,10 @@ replace("lib/main.dart", "  void _new() => _show(Sheet.create(3, 3));", """  Fut
         picture.dispose();
       }
 
-      final pageWidth = size.width * 0.75;
-      final pageHeight = size.height * 0.75;
+      // Keep within the PDF specification's 14,400-point page limit.
+      final pageScale = min(0.75, 14400 / max(size.width, size.height));
+      final pageWidth = size.width * pageScale;
+      final pageHeight = size.height * pageScale;
       final document = pw.Document(compress: true);
       document.addPage(pw.Page(
         pageFormat: PdfPageFormat(pageWidth, pageHeight, marginAll: 0),
