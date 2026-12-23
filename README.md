@@ -1,3 +1,9 @@
+
+Please go to
+https://github.com/zettelmuseum/treesheets2
+
+
+
 # TreeSheets Android – ARM64
 
 Ziel: APK für Android mit öffentlichem Ordner `Documents/treesheets`, nativen Text-Exporten, PNG-Bildexport mit einstellbarer Auflösung und vektorbasierter PDF-Ausgabe aus dem originalen TreeSheets-Zeichenoperationsstrom.
